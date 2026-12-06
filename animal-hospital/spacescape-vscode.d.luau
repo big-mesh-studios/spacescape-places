@@ -1,8 +1,7 @@
 -- VS Code / luau-lsp definition file generated from `spacescape.d.luau`.
 -- Kept separate so the Neovim setup can continue using `spacescape.d.luau` as-is.
--- It adds a `require("spacescape")` overload (with a fallback for place modules) and
--- avoids syntax/modifiers that the default luau-lsp type solver does not accept in
--- definitions files.
+-- It avoids syntax/modifiers that the default luau-lsp type solver does not accept
+-- in definitions files.
 -- Regenerate with: python3 generate-vscode-decls.py
 
 --[[
@@ -570,9 +569,6 @@ export type PlaceError = {
 	message: string,
 	new: (self: PlaceError, message: string) -> PlaceError,
 }
-
-declare function require(path: "spacescape"): Spacescape
-declare function require(path: string): any
 
 local spacescape: Spacescape
 return spacescape

@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
-"""Keep the VS Code luau-lsp declaration in sync with spacescape.d.luau.
+"""Keep the luau-lsp declarations in sync with `spacescape.d.luau`.
 
 `spacescape.d.luau` stays the canonical declaration used by Neovim and the game
-engine. luau-lsp needs a definitions file with a plain `require("spacescape")`
-overload, so this script generates `spacescape-vscode.d.luau` with:
+engine. luau-lsp cannot consume its declaration syntax directly, so this script
+generates two files:
 
-- the non-Luau `declare class PlaceError` block replaced by an `export type`
-- `read` property modifiers removed (they need Luau's new solver)
-- a `declare function require(path: "spacescape"): Spacescape` overload, plus a
-  fallback `require(path: string): any` so a place's own modules (`require("./actions")`)
-  are not rejected as not being `"spacescape"`
+- `spacescape-vscode.d.luau` — the definitions file, with the non-Luau
+  `declare class PlaceError` block replaced by an `export type` and the `read`
+  property modifiers removed (they need Luau's new solver).
+- `spacescape.luau` — an analysis-only module shim returning a value typed as
+  `Spacescape`. It makes `require("spacescape")` resolve like any other module,
+  so `require("./actions")` keeps its real types. A `declare function require`
+  overload cannot do this: it takes over require resolution, and every place
+  module ends up as `any`.
+
+The shim is never part of a place: `manifest.json` does not name it, and the
+place resolver maps `require("spacescape")` to the guest library before file
+lookup. Do not add it to `scripts`.
 
 Usage:
     python3 generate-vscode-decls.py
@@ -25,7 +32,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE / "spacescape.d.luau"
-TARGET = HERE / "spacescape-vscode.d.luau"
+VSCODE_TARGET = HERE / "spacescape-vscode.d.luau"
+MODULE_TARGET = HERE / "spacescape.luau"
 
 PLACE_ERROR_PATTERN = re.compile(
     r"declare class PlaceError\n"
@@ -40,23 +48,30 @@ PLACE_ERROR_REPLACEMENT = (
     "}\n"
 )
 
-REQUIRE_ANCHOR = "local spacescape: Spacescape\nreturn spacescape\n"
-REQUIRE_DECLARATION = (
-    'declare function require(path: "spacescape"): Spacescape\n'
-    'declare function require(path: string): any\n\n'
-)
+MODULE_ANCHOR = "local spacescape: Spacescape\nreturn spacescape\n"
+# `= nil` keeps luau-lsp from reporting an uninitialized local in the shim. It is
+# never executed; the type annotation is the whole point.
+MODULE_RETURN = "local spacescape: Spacescape = nil\nreturn spacescape\n"
 
-HEADER = """-- VS Code / luau-lsp definition file generated from `spacescape.d.luau`.
+VSCODE_HEADER = """-- VS Code / luau-lsp definition file generated from `spacescape.d.luau`.
 -- Kept separate so the Neovim setup can continue using `spacescape.d.luau` as-is.
--- It adds a `require("spacescape")` overload (with a fallback for place modules) and
--- avoids syntax/modifiers that the default luau-lsp type solver does not accept in
--- definitions files.
+-- It avoids syntax/modifiers that the default luau-lsp type solver does not accept
+-- in definitions files.
+-- Regenerate with: python3 generate-vscode-decls.py
+
+"""
+
+MODULE_HEADER = """-- Analysis-only module shim generated from `spacescape.d.luau`.
+-- Not part of the place: `manifest.json` does not name it, and the place resolver
+-- maps `require("spacescape")` to the guest library before it looks at files.
+-- It exists so luau-lsp can type `require("spacescape")` without a `require`
+-- declaration, which would make every place-local module `any`.
 -- Regenerate with: python3 generate-vscode-decls.py
 
 """
 
 
-def build() -> str:
+def transformed_source() -> str:
     source = SOURCE.read_text(encoding="utf-8")
 
     source, replacements = PLACE_ERROR_PATTERN.subn(PLACE_ERROR_REPLACEMENT, source, count=1)
@@ -69,14 +84,21 @@ def build() -> str:
     # `read`/`write` property modifiers are only understood by Luau's new solver.
     source = re.sub(r"\bread\s+", "", source)
 
-    if REQUIRE_ANCHOR not in source:
+    if MODULE_ANCHOR not in source:
         raise SystemExit(
             f"Could not find the module return in {SOURCE.name}. "
-            "Update REQUIRE_ANCHOR in this script."
+            "Update MODULE_ANCHOR in this script."
         )
-    source = source.replace(REQUIRE_ANCHOR, REQUIRE_DECLARATION + REQUIRE_ANCHOR, 1)
 
-    return HEADER + source
+    return source
+
+
+def build() -> dict[Path, str]:
+    source = transformed_source()
+    return {
+        VSCODE_TARGET: VSCODE_HEADER + source,
+        MODULE_TARGET: MODULE_HEADER + source.replace(MODULE_ANCHOR, MODULE_RETURN, 1),
+    }
 
 
 def main() -> int:
@@ -84,25 +106,30 @@ def main() -> int:
     parser.add_argument(
         "--check",
         action="store_true",
-        help="exit non-zero if spacescape-vscode.d.luau is out of date",
+        help="exit non-zero if a generated file is out of date",
     )
     args = parser.parse_args()
 
     generated = build()
 
     if args.check:
-        current = TARGET.read_text(encoding="utf-8") if TARGET.exists() else ""
-        if current != generated:
+        stale = []
+        for path, text in generated.items():
+            current = path.read_text(encoding="utf-8") if path.exists() else ""
+            if current != text:
+                stale.append(path.name)
+        if stale:
             print(
-                f"{TARGET.name} is out of date; run python3 {Path(__file__).name}",
+                f"{', '.join(stale)} out of date; run python3 {Path(__file__).name}",
                 file=sys.stderr,
             )
             return 1
-        print(f"{TARGET.name} is up to date.")
+        print("Generated declarations are up to date.")
         return 0
 
-    TARGET.write_text(generated, encoding="utf-8")
-    print(f"Wrote {TARGET}")
+    for path, text in generated.items():
+        path.write_text(text, encoding="utf-8")
+        print(f"Wrote {path}")
     return 0
 
 

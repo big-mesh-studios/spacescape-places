@@ -23,14 +23,10 @@
 local M = require("spacescape")
 
 -- A place's own files are modules too. `./actions` resolves to `actions.luau` beside
--- this file, and `require` hands back the table that module returns. The journey uses
--- bare names again, so alias the actions once here.
+-- this file, and `require` hands back the table that module returns. Call through the
+-- table (`Actions.walkTo`) rather than aliasing: Luau widens an unannotated
+-- `local walkTo = Actions.walkTo` to `(any, any) -> any`.
 local Actions = require("./actions")
-
-local walkTo = Actions.walkTo
-local turnTo = Actions.turnTo
-local waitAtCounter = Actions.waitAtCounter
-local waitInBed = Actions.waitInBed
 
 -- ## The world, as the original declares it
 
@@ -79,19 +75,19 @@ local BED_APPROACH_Z = -24.9
 -- The intake journey, written exactly as the plan's example promised: linearly, with
 -- the branch on the counter's outcome as an ordinary `if`.
 local function patientJourney()
-  walkTo(-267.0, -15.0)
-  turnTo(-0.5 * math.pi)
-  walkTo(-290.0, -15.0)
+  Actions.walkTo(-267.0, -15.0)
+  Actions.turnTo(-0.5 * math.pi)
+  Actions.walkTo(-290.0, -15.0)
 
-  local outcome = waitAtCounter()
+  local outcome = Actions.waitAtCounter()
   if outcome == "served" then
-    turnTo(0.5 * math.pi)
-    walkTo(-267.0, -15.0)
-    turnTo(math.pi)
-    walkTo(-267.0, BED_APPROACH_Z)
-    turnTo(0.5 * math.pi)
-    walkTo(BED_APPROACH_X, BED_APPROACH_Z)
-    waitInBed()
+    Actions.turnTo(0.5 * math.pi)
+    Actions.walkTo(-267.0, -15.0)
+    Actions.turnTo(math.pi)
+    Actions.walkTo(-267.0, BED_APPROACH_Z)
+    Actions.turnTo(0.5 * math.pi)
+    Actions.walkTo(BED_APPROACH_X, BED_APPROACH_Z)
+    Actions.waitInBed()
   end
 end
 
