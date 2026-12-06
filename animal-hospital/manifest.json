@@ -4,7 +4,8 @@
   "entry": "main.luau",
   "scripts": [
     "main.luau",
-    "actions.luau"
+    "actions.luau",
+    "navigation.luau"
   ],
   "world": "flat",
   "spawn": [

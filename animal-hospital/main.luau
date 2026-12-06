@@ -28,6 +28,8 @@ local M = require("spacescape")
 -- `local walkTo = Actions.walkTo` to `(any, any) -> any`.
 local Actions = require("./actions")
 
+local Nav = require("./navigation")
+
 -- ## The world, as the original declares it
 
 M.level("animal-hospital.json")
@@ -67,27 +69,26 @@ local patientKinds = {
   { name = "Melty", model = "melty.sdfmod" },
 }
 
--- The first bed in the north ward, approached from the corridor. The journey reads
--- these, so they are declared before it — Luau's scope is the file read downward.
-local BED_APPROACH_X = -190.0
-local BED_APPROACH_Z = -24.9
-
 -- The intake journey, written exactly as the plan's example promised: linearly, with
 -- the branch on the counter's outcome as an ordinary `if`.
 local function patientJourney()
+  -- `walkTo` faces its target before moving, so the old explicit `turnTo` between
+  -- these two steps is no longer needed.
   Actions.walkTo(-267.0, -15.0)
-  Actions.turnTo(-0.5 * math.pi)
   Actions.walkTo(-290.0, -15.0)
 
   local outcome = Actions.waitAtCounter()
   if outcome == "served" then
-    Actions.turnTo(0.5 * math.pi)
-    Actions.walkTo(-267.0, -15.0)
-    Actions.turnTo(math.pi)
-    Actions.walkTo(-267.0, BED_APPROACH_Z)
-    Actions.turnTo(0.5 * math.pi)
-    Actions.walkTo(BED_APPROACH_X, BED_APPROACH_Z)
-    Actions.waitInBed()
+    -- Luau arrays are 1-based: a table with `#Nav.Rooms` entries has valid indexes
+    -- 1 through #Nav.Rooms. `randint` is inclusive, so 0 would pick nil.
+    local room = Nav.Rooms[M.randint(1, #Nav.Rooms)]
+    local wayPointIds = Nav.WayPointMap[room]
+
+    for _, wayPointId in wayPointIds do
+      local wayPoint = Nav.WayPoints[wayPointId]
+      -- Each waypoint is `{ x, z }`, so x is [1] and z is [2]. [0] is nil.
+      Actions.walkTo(wayPoint[1], wayPoint[2])
+    end
   end
 end
 
@@ -216,7 +217,9 @@ end
 local function beginAction(patient, step)
   local name = step[1]
   if name == "walkTo" then
-    return { type = name, x = step[2], z = step[3] }
+    -- `facing` is the first phase of a walk: turn toward the target, then move.
+    -- Every waypoint is a separate `walkTo`, so every waypoint gets a fresh turn.
+    return { type = name, x = step[2], z = step[3], facing = false }
   elseif name == "turnTo" then
     return { type = name, target = step[2] }
   elseif name == "waitAtCounter" then
@@ -239,6 +242,20 @@ local function wrapAngle(angle: number): number
     angle += 2 * math.pi
   end
   return angle
+end
+
+-- One tick of turning toward an absolute yaw; true once aligned. Both `turnTo` and
+-- `walkTo`'s facing phase use it, so there is one definition of "turned".
+local function turnToward(patient, targetYaw: number): boolean
+  local remaining = wrapAngle(targetYaw - patient.yaw)
+  if math.abs(remaining) <= PATIENT_TURN_STEP then
+    patient.yaw = targetYaw
+    M.moveEntity(patient.id, patient.at, patient.yaw)
+    return true
+  end
+  patient.yaw += (if remaining < 0 then -1 else 1) * PATIENT_TURN_STEP
+  M.moveEntity(patient.id, patient.at, patient.yaw)
+  return false
 end
 
 -- The nag lines, at the tick offsets the original uses. Indexing a table by the tick
@@ -266,20 +283,18 @@ local function tickAction(patient, running)
       M.moveEntity(patient.id, patient.at, patient.yaw)
       return true
     end
+    if not running.facing then
+      -- yaw 0 faces world +Z in this engine, so atan2(dx, dz) points the model at
+      -- the waypoint. Turn fully before taking the first step.
+      running.facing = turnToward(patient, math.atan2(dx, dz))
+      return false
+    end
     patient.at[1] += (dx / distance) * PATIENT_STEP
     patient.at[3] += (dz / distance) * PATIENT_STEP
     M.moveEntity(patient.id, patient.at, patient.yaw)
     return false
   elseif running.type == "turnTo" then
-    local remaining = wrapAngle(running.target - patient.yaw)
-    if math.abs(remaining) <= PATIENT_TURN_STEP then
-      patient.yaw = running.target
-      M.moveEntity(patient.id, patient.at, patient.yaw)
-      return true
-    end
-    patient.yaw += (if remaining < 0 then -1 else 1) * PATIENT_TURN_STEP
-    M.moveEntity(patient.id, patient.at, patient.yaw)
-    return false
+    return turnToward(patient, running.target)
   elseif running.type == "waitAtCounter" then
     if running.outcome ~= nil then
       return true

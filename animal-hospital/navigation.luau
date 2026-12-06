@@ -1,3 +1,5 @@
+local Nav = {}
+
 export type WayPointId =
   | "corridor-junction"
   | "right-room-pair-1"
@@ -27,7 +29,7 @@ export type WayPointId =
 
 export type WayPoints = { [WayPointId]: { number } }
 
-local WAY_POINTS: WayPoints = {
+local WayPoints: WayPoints = {
   ["corridor-junction"] = { -267, -62 },
   ["right-room-pair-1"] = { -203, -62 },
   ["right-room-pair-2"] = { -132, -62 },
@@ -143,4 +145,15 @@ local WayPointMap: { [RoomId]: { WayPointId } } = {
     "in-room-7-1",
     "in-room-7-2",
   },
+  ["operation-room"] = {
+    "corridor-junction",
+    "left-room-pair",
+    "in-room-8-bed",
+  },
 }
+
+Nav.WayPoints = WayPoints
+Nav.Rooms = Rooms
+Nav.WayPointMap = WayPointMap
+
+return Nav
