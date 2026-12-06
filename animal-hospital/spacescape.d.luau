@@ -38,8 +38,8 @@ export type Colour = {
 	read b: number,
 }
 
---- A unit quaternion { x, y, z, w }.
-export type Quaternion = { number }
+--- A unit quaternion as it crosses the wire: { x, y, z, w }.
+export type QuaternionLike = { number }
 
 --- One SDF primitive a place may add.
 export type PlaceShape =
@@ -66,7 +66,7 @@ export type CreateShapeOptions = {
 	--- How far the edge blends. Above 0.25 the stored box is smaller than the shape's reach.
 	read softness: number?,
 	--- A unit quaternion.
-	read orientation: Quaternion?,
+	read orientation: QuaternionLike?,
 	--- A colour, 0 to 255 per channel.
 	read colour: Colour?,
 	--- The procedural material, by name (one of MATERIAL_NAMES).
@@ -110,6 +110,12 @@ export type CreateEntityOptions = {
 	read at: Vec3Like,
 	--- A turn about up, in radians. Omitted means no turn.
 	read yaw: number?,
+	--- A tip forward or back, in radians; with `roll`, Euler sugar for `orientation`.
+	read pitch: number?,
+	--- A lean left or right, in radians.
+	read roll: number?,
+	--- A unit quaternion. The general form; exclusive with yaw/pitch/roll.
+	read orientation: (QuaternionLike | Quaternion)?,
 	--- Uniform scale about its own origin. Omitted means the model's own size.
 	read scale: number?,
 	--- Voxel size to mesh this model at, in world units.
@@ -121,6 +127,12 @@ export type CreatePropOptions = {
 	read model: string,
 	read at: Vec3Like,
 	read yaw: number?,
+	--- A tip forward or back, in radians; with `roll`, Euler sugar for `orientation`.
+	read pitch: number?,
+	--- A lean left or right, in radians.
+	read roll: number?,
+	--- A unit quaternion. The general form; exclusive with yaw/pitch/roll.
+	read orientation: (QuaternionLike | Quaternion)?,
 	read scale: number?,
 	read meshResolution: number?,
 	--- Whether the player walks into it. True unless a script says otherwise.
@@ -132,10 +144,32 @@ export type CreateNpcOptions = {
 	read model: string,
 	read at: Vec3Like,
 	read yaw: number?,
+	--- A tip forward or back, in radians; with `roll`, Euler sugar for `orientation`.
+	read pitch: number?,
+	--- A lean left or right, in radians.
+	read roll: number?,
+	--- A unit quaternion. The general form; exclusive with yaw/pitch/roll.
+	read orientation: (QuaternionLike | Quaternion)?,
 	read scale: number?,
 	read meshResolution: number?,
 	--- What to call it, in narration and dialog.
 	read name: string,
+}
+
+--- The table form of `moveEntity`: a position and either a turn or a full orientation.
+export type MoveEntityOptions = {
+	read id: string,
+	read at: Vec3Like,
+	read yaw: number?,
+	read pitch: number?,
+	read roll: number?,
+	read orientation: (QuaternionLike | Quaternion)?,
+}
+
+--- The table form of `setEntityOrientation`.
+export type SetEntityOrientationOptions = {
+	read id: string,
+	read orientation: QuaternionLike | Quaternion,
 }
 
 -- ---------------------------------------------------------------------- zones
@@ -436,6 +470,32 @@ export type Vector3Class = {
 	new: (x: number, y: number, z: number) -> Vector3,
 }
 
+--- A unit quaternion, guest-side. Y-then-X-then-Z, matching the engine.
+export type Quaternion = {
+	x: number,
+	y: number,
+	z: number,
+	w: number,
+	length: number,
+	conjugate: (self: Quaternion) -> Quaternion,
+	normalize: (self: Quaternion) -> Quaternion,
+	rotate: (self: Quaternion, vector: Vector3) -> Vector3,
+	slerp: (self: Quaternion, other: Quaternion, t: number) -> Quaternion,
+	multiply: (self: Quaternion, other: Quaternion) -> Quaternion,
+	toEuler: (self: Quaternion) -> (number, number, number),
+	toArray: (self: Quaternion) -> QuaternionLike,
+	equals: (self: Quaternion, other: Quaternion) -> boolean,
+}
+
+export type QuaternionClass = {
+	identity: () -> Quaternion,
+	fromArray: (values: QuaternionLike) -> Quaternion,
+	fromAxisAngle: (axis: Vector3, radians: number) -> Quaternion,
+	fromEuler: (yaw: number, pitch: number, roll: number) -> Quaternion,
+	multiply: (a: Quaternion, b: Quaternion) -> Quaternion,
+	new: (x: number?, y: number?, z: number?, w: number?) -> Quaternion,
+}
+
 -- ---------------------------------------------------------------------- module
 
 export type Spacescape = {
@@ -462,7 +522,8 @@ export type Spacescape = {
 	-- figures
 	createProp: (options: CreatePropOptions) -> (),
 	createNpc: (options: CreateNpcOptions) -> (),
-	moveEntity: (id: string, at: Vec3Like, yaw: number?) -> (),
+	moveEntity: (idOrSpec: string | MoveEntityOptions, at: Vec3Like?, yaw: number?) -> (),
+	setEntityOrientation: (idOrSpec: string | SetEntityOrientationOptions, orientation: (QuaternionLike | Quaternion)?) -> (),
 	setEntityUseDuration: (id: string, seconds: number) -> (),
 	removeEntity: (id: string) -> (),
 
@@ -554,6 +615,9 @@ export type Spacescape = {
 
 	-- Vector3 class
 	Vector3: Vector3Class,
+
+	-- Quaternion class
+	Quaternion: QuaternionClass,
 
 	-- level
 	level: (name: string) -> string,

@@ -34,6 +34,9 @@ declare module "spacescape" {
   /** A position, as three plain numbers — an array, because that is what JSON makes of it. */
   export type Vec3Like = readonly [number, number, number];
 
+  /** A unit quaternion `[x, y, z, w]`, the form a figure's orientation crosses the wire in. */
+  export type QuatLike = readonly [number, number, number, number];
+
   /**
    * A shape's own dimensions, as an object.
    *
@@ -232,6 +235,23 @@ declare module "spacescape" {
     readonly at: Vec3Like;
     /** A turn about up, in radians. Omitted means no turn. */
     readonly yaw?: number;
+    /**
+     * A tip forward or back, in radians.
+     *
+     * With `roll`, Euler sugar for an author who does not think in quaternions; the library
+     * resolves the three angles into `orientation` before dispatch.
+     */
+    readonly pitch?: number;
+    /** A lean left or right, in radians. */
+    readonly roll?: number;
+    /**
+     * A unit quaternion. The general form, and mutually exclusive with `yaw`/`pitch`/`roll`.
+     *
+     * A script that composes rotations with the `Quaternion` helper sends the one thing the host
+     * applies; the host refuses a payload that says both. A `Quaternion` is accepted as well as
+     * its `[x, y, z, w]` array.
+     */
+    readonly orientation?: QuatLike | Quaternion;
     /** Uniform scale, about its own origin. Omitted means the model's own size. */
     readonly scale?: number;
     /**
@@ -272,6 +292,19 @@ declare module "spacescape" {
    * way it was facing.
    */
   export function moveEntity(id: string, at: Vec3Like, yaw?: number): void;
+
+  /**
+   * Turns whatever is standing under `id`, in place.
+   *
+   * A separate call from `moveEntity`, because a patient laid in a bed has not moved. The
+   * quaternion is the general form; `Quaternion.fromEuler`, `fromAxisAngle` and `multiply` build
+   * one without crossing the host to do the arithmetic.
+   */
+  export function setEntityOrientation(
+    id: string,
+    orientation: QuatLike | Quaternion,
+  ): void;
+
   export function setEntityUseDuration(id: string, seconds: number): void;
 
   /**
@@ -989,6 +1022,40 @@ declare module "spacescape" {
     /** The plain triple every crossing to the host takes. */
     toArray(): Vec3Like;
     equals(other: Vector3): boolean;
+  }
+
+  /**
+   * A unit quaternion, for a place that turns a figure in more than one axis.
+   *
+   * Guest-side only and never crosses the boundary as an object: an orientation crosses as
+   * `[x, y, z, w]`, which `toArray` produces. **Y-then-X-then-Z**, matching the engine.
+   */
+  export class Quaternion {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly w: number;
+    constructor(x: number, y: number, z: number, w: number);
+    static identity(): Quaternion;
+    static fromArray(values: QuatLike): Quaternion;
+    static fromAxisAngle(axis: Vector3, radians: number): Quaternion;
+    static fromEuler(yaw: number, pitch: number, roll: number): Quaternion;
+    /** `a` after `b`: the rotation that applies `b` first and `a` second. */
+    static multiply(a: Quaternion, b: Quaternion): Quaternion;
+    multiply(other: Quaternion): Quaternion;
+    /** The inverse rotation, for a unit quaternion. */
+    conjugate(): Quaternion;
+    readonly length: number;
+    normalize(): Quaternion;
+    /** Rotates a vector by this quaternion, in the vector's own coordinates. */
+    rotate(vector: Vector3): Vector3;
+    /** The shortest-arc interpolation between two orientations. */
+    slerp(other: Quaternion, t: number): Quaternion;
+    /** Y-X-Z Euler angles in radians, the same read-out the engine uses. */
+    toEuler(): { yaw: number; pitch: number; roll: number };
+    /** The plain quadruple every crossing to the host takes. */
+    toArray(): QuatLike;
+    equals(other: Quaternion): boolean;
   }
 
   /* --------------------------------------------------------------------- level */
