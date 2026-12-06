@@ -3,7 +3,8 @@
   "seed": 20260901,
   "entry": "main.luau",
   "scripts": [
-    "main.luau"
+    "main.luau",
+    "actions.luau"
   ],
   "world": "flat",
   "spawn": [

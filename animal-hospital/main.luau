@@ -22,34 +22,15 @@
 
 local M = require("spacescape")
 
--- ## Journey actions
---
--- In the TypeScript, adding an action meant editing a mapped type, a union, and two
--- switches so the compiler could correlate `node.next`'s argument with the result type.
--- Here an action is a function that yields, and resumes with whatever the executor
--- sends back at that line. The discipline moves to `tickAction`'s dispatch below — the
--- same table the TS `switch` wrote, minus the machinery that made it type-check.
+-- A place's own files are modules too. `./actions` resolves to `actions.luau` beside
+-- this file, and `require` hands back the table that module returns. The journey uses
+-- bare names again, so alias the actions once here.
+local Actions = require("./actions")
 
-local function walkTo(x: number, z: number)
-  return coroutine.yield("walkTo", x, z)
-end
-
-local function turnTo(yaw: number)
-  return coroutine.yield("turnTo", yaw)
-end
-
--- Resumes with "served" when the label reaches the patient, nil when they gave up.
-local function waitAtCounter()
-  return coroutine.yield("waitAtCounter")
-end
-
-local function waitInBed()
-  return coroutine.yield("waitInBed")
-end
-
-local function ask(prompt: string, options: { string })
-  return coroutine.yield("ask", prompt, options)
-end
+local walkTo = Actions.walkTo
+local turnTo = Actions.turnTo
+local waitAtCounter = Actions.waitAtCounter
+local waitInBed = Actions.waitInBed
 
 -- ## The world, as the original declares it
 

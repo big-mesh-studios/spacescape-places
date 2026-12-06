@@ -7,7 +7,9 @@ overload, so this script generates `spacescape-vscode.d.luau` with:
 
 - the non-Luau `declare class PlaceError` block replaced by an `export type`
 - `read` property modifiers removed (they need Luau's new solver)
-- a `declare function require(path: "spacescape"): Spacescape` overload
+- a `declare function require(path: "spacescape"): Spacescape` overload, plus a
+  fallback `require(path: string): any` so a place's own modules (`require("./actions")`)
+  are not rejected as not being `"spacescape"`
 
 Usage:
     python3 generate-vscode-decls.py
@@ -39,12 +41,16 @@ PLACE_ERROR_REPLACEMENT = (
 )
 
 REQUIRE_ANCHOR = "local spacescape: Spacescape\nreturn spacescape\n"
-REQUIRE_DECLARATION = 'declare function require(path: "spacescape"): Spacescape\n\n'
+REQUIRE_DECLARATION = (
+    'declare function require(path: "spacescape"): Spacescape\n'
+    'declare function require(path: string): any\n\n'
+)
 
 HEADER = """-- VS Code / luau-lsp definition file generated from `spacescape.d.luau`.
 -- Kept separate so the Neovim setup can continue using `spacescape.d.luau` as-is.
--- It adds a `require("spacescape")` overload and avoids syntax/modifiers that the
--- default luau-lsp type solver does not accept in definitions files.
+-- It adds a `require("spacescape")` overload (with a fallback for place modules) and
+-- avoids syntax/modifiers that the default luau-lsp type solver does not accept in
+-- definitions files.
 -- Regenerate with: python3 generate-vscode-decls.py
 
 """
