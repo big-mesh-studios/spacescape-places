@@ -6,7 +6,7 @@
 # spacescape-vscode.d.luau instead of analyzing the `.d.luau` directly.
 #
 # Usage:
-#   ./analyze.sh                 # checks main.luau
+#   ./analyze.sh                 # checks every .luau source in this directory
 #   ./analyze.sh main.luau ...   # checks the given files
 #
 # Set LUAU_LSP if the binary is not named `luau-lsp` or not on PATH.
@@ -19,7 +19,10 @@ cd -- "$SCRIPT_DIR"
 python3 generate-vscode-decls.py >/dev/null
 
 if [ "$#" -eq 0 ]; then
-  set -- main.luau
+  # Declaration files (`*.d.luau`) are loaded through --definitions, so they
+  # must not be analyzed as regular sources.
+  mapfile -t sources < <(find . -type f -name '*.luau' ! -name '*.d.luau' | sort)
+  set -- "${sources[@]}"
 fi
 
 exec "${LUAU_LSP:-luau-lsp}" analyze \

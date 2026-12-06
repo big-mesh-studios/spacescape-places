@@ -75,4 +75,5 @@ local WAY_POINTS: WayPointMap = {
 
 local BED_1_POINTS: { WayPointId } = {
   "corridor-junction",
+  ""
 }
