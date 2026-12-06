@@ -1,4 +1,22 @@
-export type WayPointMap = { [string]: { number } }
+export type WayPointId =
+ | "corridor-junction"
+ | "right-room-pair-1"
+ | "right-room-pair-2"
+ | "left-room-pair"
+ | "in-room-1-1"
+ | "in-room-1-2"
+ | "in-room-1-bed"
+ | "in-room-2-1"
+ | "in-room-2-2"
+ | "in-room-2-bed"
+ | "in-room-3-1"
+ | "in-room-3-2"
+ | "in-room-3-bed"
+ | "in-room-4-1"
+ | "in-room-4-2"
+ | "in-room-4-bed";
+
+export type WayPointMap = { [WayPointId]: { number } };
 
 local WAY_POINTS: WayPointMap = {
 	["corridor-junction"] = { -267, -62 },
@@ -45,3 +63,7 @@ local WAY_POINTS: WayPointMap = {
 	-- far-left-room: eighth room (operating room)
 	["in-room-8-bed"] = { -510, -60 },
 }
+
+local BED_1_POINTS: { WayPointId } = {
+
+};
