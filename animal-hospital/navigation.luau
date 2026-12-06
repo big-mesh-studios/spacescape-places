@@ -19,9 +19,19 @@ local WAY_POINTS: { { id: string, atXZ: { number }, } } = {
   { id = "in-room-4-1", atXZ = { -132, -9, }, },
   { id = "in-room-4-2", atXZ = { -113, -9, }, },
   { id = "in-room-4-bed", atXZ = { -113, -25, }, },
-  -- far-right-room
+  -- far-right-room: fifth room
   { id = "in-room-5-1", atXZ = { -84, -62, }, },
   { id = "in-room-5-2", atXZ = { -84, -79, }, },
   { id = "in-room-5-3", atXZ = { -65, -79, }, },
   { id = "in-room-5-bed", atXZ = { -65, -60,  }, },
+  -- left-room-pair: sixth room
+  { id = "in-room-6-1", atXZ = { -405, -29, }, },
+  { id = "in-room-6-2", atXZ = { -439, -29, }, },
+  -- { ... } sixth room is missing a bed
+  -- left-room-pair: seventh room
+  { id = "in-room-7-1", atXZ = { -405, -90, }, },
+  { id = "in-room-7-1", atXZ = { -339, -90, }, },
+  -- { ... } seventh room is missing a bed
+  -- far-left-room: eighth room (operating room)
+  { id = "in-room-8-bed", atXZ = { -510, -60, }, },
 }
