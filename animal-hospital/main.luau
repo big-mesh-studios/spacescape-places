@@ -72,21 +72,16 @@ local patientKinds = {
 -- The intake journey, written exactly as the plan's example promised: linearly, with
 -- the branch on the counter's outcome as an ordinary `if`.
 local function patientJourney()
-  -- `walkTo` faces its target before moving, so the old explicit `turnTo` between
-  -- these two steps is no longer needed.
   Actions.walkTo(-267.0, -15.0)
   Actions.walkTo(-290.0, -15.0)
 
   local outcome = Actions.waitAtCounter()
   if outcome == "served" then
-    -- Luau arrays are 1-based: a table with `#Nav.Rooms` entries has valid indexes
-    -- 1 through #Nav.Rooms. `randint` is inclusive, so 0 would pick nil.
-    local room = Nav.Rooms[M.randint(1, #Nav.Rooms)]
+    local room = Nav.Rooms[M.randint(1, 5)]--#Nav.Rooms)]
     local wayPointIds = Nav.WayPointMap[room]
 
     for _, wayPointId in wayPointIds do
       local wayPoint = Nav.WayPoints[wayPointId]
-      -- Each waypoint is `{ x, z }`, so x is [1] and z is [2]. [0] is nil.
       Actions.walkTo(wayPoint[1], wayPoint[2])
     end
   end
