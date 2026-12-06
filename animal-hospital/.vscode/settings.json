@@ -2,5 +2,8 @@
   "luau-lsp.platform.type": "standard",
   "luau-lsp.types.definitionFiles": {
     "@spacescape": "spacescape-vscode.d.luau"
-  }
+  },
+  "luau-lsp.types.roblox": false,
+  "luau-lsp.fflags.sync": false,
+  "luau-lsp.sourcemap.enabled": false
 }
