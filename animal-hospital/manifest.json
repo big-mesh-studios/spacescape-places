@@ -24,6 +24,14 @@
     "splitColours": true,
     "bakeOcclusion": 0.8
   },
+  "clouds": "off",
+  "terrain": false,
+  "caves": false,
+  "playBounds": {
+    "min": [-580, -75, -150],                                               "max": [0, 20, 240]
+  },
+  "preloadPlayBounds": true,
+  "restrictPlayerToPlayBounds": true,
   "models": [
     "hospital-chair.sdfmod",
     "hospital-bed.sdfmod",
