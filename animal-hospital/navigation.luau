@@ -74,13 +74,74 @@ local WAY_POINTS: WayPoints = {
 }
 
 export type RoomId =
-  | "bed-1";
+  | "bed-1"
+  | "bed-2"
+  | "bed-3"
+  | "bed-4"
+  | "bed-5"
+  | "bed-6"
+  | "bed-7"
+  | "operation-room";
 
-local WayPointMap: { [RoomId]: { WayPointId } } = {
+export local Rooms: { RoomId } = {
+  "bed-1",
+  "bed-2",
+  "bed-3",
+  "bed-4",
+  "bed-5",
+  "bed-6",
+  "bed-7",
+  "operation-room",
+};
+
+export local WayPointMap: { [RoomId]: { WayPointId } } = {
   ["bed-1"] = {
     "corridor-junction",
     "right-room-pair-1",
-
+    "in-room-1-1",
+    "in-room-1-2",
+    "in-room-1-bed",
+  },
+  ["bed-2"] = {
+    "corridor-junction",
+    "right-room-pair-1",
+    "in-room-2-1",
+    "in-room-2-2",
+    "in-room-2-bed",
+  },
+  ["bed-3"] = {
+    "corridor-junction",
+    "right-room-pair-2",
+    "in-room-3-1",
+    "in-room-3-2",
+    "in-room-3-bed",
+  },
+  ["bed-4"] = {
+    "corridor-junction",
+    "right-room-pair-2",
+    "in-room-4-1",
+    "in-room-4-2",
+    "in-room-4-bed",
+  },
+  ["bed-5"] = {
+    "corridor-junction",
+    "right-room-pair-2",
+    "in-room-5-1",
+    "in-room-5-2",
+    "in-room-5-3",
+    "in-room-5-bed",
+  },
+  ["bed-6"] = {
+    "corridor-junction",
+    "left-room-pair",
+    "in-room-6-1",
+    "in-room-6-2",
+  },
+  ["bed-7"] = {
+    "corridor-junction",
+    "left-room-pair",
+    "in-room-7-1",
+    "in-room-7-2",
   },
 };
 
