@@ -5,5 +5,12 @@
   },
   "luau-lsp.types.roblox": false,
   "luau-lsp.fflags.sync": false,
-  "luau-lsp.sourcemap.enabled": false
+  "luau-lsp.sourcemap.enabled": false,
+  "[luau]": {
+    "editor.insertSpaces": true,
+    "editor.tabSize": 2,
+    "editor.detectIndentation": false,
+    "editor.defaultFormatter": "JohnnyMorganz.stylua",
+    "editor.formatOnSave": true
+  }
 }

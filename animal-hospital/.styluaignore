@@ -1,0 +1,4 @@
+# Canonical declarations for the engine/Neovim, plus the generated VS Code copy.
+# These use declaration syntax that StyLua should leave alone.
+spacescape.d.luau
+spacescape-vscode.d.luau

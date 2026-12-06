@@ -202,8 +202,8 @@ local function updateComputerPanel(now: number)
     computerPanelValue = value
     computerPanel.setValue(value)
   end
-  local label =
-    if value < 15 then "Waiting for forms"
+  local label = if value < 15
+    then "Waiting for forms"
     elseif value < 95 then "Processing forms"
     else "Forms ready"
   if label ~= computerPanelLabel then
@@ -553,8 +553,12 @@ M.onTick(function(info)
       end
     elseif kind == "npc-choose" then
       for _, patient in ipairs(patients) do
-        if event.entityId == patient.id and waitingAtCounter(patient) == false
-          and patient.running ~= nil and patient.running.type == "ask" then
+        if
+          event.entityId == patient.id
+          and waitingAtCounter(patient) == false
+          and patient.running ~= nil
+          and patient.running.type == "ask"
+        then
           patient.running.answer = event.option
           break
         end
