@@ -25,9 +25,9 @@ export type WayPointId =
   | "in-room-7-2"
   | "in-room-8-bed"
 
-export type WayPointMap = { [WayPointId]: { number } }
+export type WayPoints = { [WayPointId]: { number } }
 
-local WAY_POINTS: WayPointMap = {
+local WAY_POINTS: WayPoints = {
   ["corridor-junction"] = { -267, -62 },
   ["right-room-pair-1"] = { -203, -62 },
   ["right-room-pair-2"] = { -132, -62 },
@@ -73,7 +73,14 @@ local WAY_POINTS: WayPointMap = {
   ["in-room-8-bed"] = { -510, -60 },
 }
 
-local BED_1_POINTS: { WayPointId } = {
-  "corridor-junction",
-  ""
-}
+export type RoomId =
+  | "bed-1";
+
+local WayPointMap: { [RoomId]: { WayPointId } } = {
+  ["bed-1"] = {
+    "corridor-junction",
+    "right-room-pair-1",
+
+  },
+};
+
